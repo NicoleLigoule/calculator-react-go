@@ -1,0 +1,112 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func TestCalculateEndpoint(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+		want float64
+	}{
+		{"add", `{"operation":"add","a":2,"b":3}`, 5},
+		{"subtract", `{"operation":"subtract","a":-2.5,"b":1.25}`, -3.75},
+		{"multiply", `{"operation":"multiply","a":-2,"b":1.5}`, -3},
+		{"divide", `{"operation":"divide","a":5,"b":2}`, 2.5},
+		{"zero_divided_by_five", `{"operation":"divide","a":0,"b":5}`, 0},
+	}
+
+	handler := newHandler()
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "/api/calculate", strings.NewReader(tt.body))
+			req.Header.Set("Content-Type", "application/json")
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want %d: %s", rec.Code, http.StatusOK, rec.Body)
+			}
+			if contentType := rec.Header().Get("Content-Type"); contentType != "application/json" {
+				t.Fatalf("Content-Type = %q, want application/json", contentType)
+			}
+
+			var response struct {
+				Result *float64 `json:"result"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &response); err != nil {
+				t.Fatalf("invalid JSON response: %v", err)
+			}
+			if response.Result == nil {
+				t.Fatal("response is missing a numeric result")
+			}
+			if *response.Result != tt.want {
+				t.Errorf("result = %g, want %g", *response.Result, tt.want)
+			}
+		})
+	}
+}
+
+func TestCalculateEndpointErrors(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+	}{
+		{"missing_a", `{"operation":"add","b":3}`},
+		{"missing_b", `{"operation":"add","a":2}`},
+		{"null_operand", `{"operation":"add","a":2,"b":null}`},
+		{"nonnumeric_operand", `{"operation":"add","a":"2","b":3}`},
+		{"malformed_json", `{"operation":"add","a":2,"b":3`},
+		{"trailing_json", `{"operation":"add","a":2,"b":3} {}`},
+		{"unknown_operation", `{"operation":"power","a":2,"b":3}`},
+		{"five_divided_by_zero", `{"operation":"divide","a":5,"b":0}`},
+	}
+
+	handler := newHandler()
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "/api/calculate", strings.NewReader(tt.body))
+			req.Header.Set("Content-Type", "application/json")
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d, want %d: %s", rec.Code, http.StatusBadRequest, rec.Body)
+			}
+			if contentType := rec.Header().Get("Content-Type"); contentType != "application/json" {
+				t.Fatalf("Content-Type = %q, want application/json", contentType)
+			}
+
+			var response struct {
+				Error string `json:"error"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &response); err != nil {
+				t.Fatalf("invalid JSON response: %v", err)
+			}
+			if strings.TrimSpace(response.Error) == "" {
+				t.Error("response is missing an error message")
+			}
+		})
+	}
+}
+
+func TestHealthEndpoint(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/health", nil)
+	rec := httptest.NewRecorder()
+	newHandler().ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d: %s", rec.Code, http.StatusOK, rec.Body)
+	}
+	if contentType := rec.Header().Get("Content-Type"); contentType != "application/json" {
+		t.Fatalf("Content-Type = %q, want application/json", contentType)
+	}
+	if got := strings.TrimSpace(rec.Body.String()); got != `{"status":"ok"}` {
+		t.Errorf("body = %q, want {\"status\":\"ok\"}", got)
+	}
+}

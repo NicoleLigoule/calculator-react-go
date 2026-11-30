@@ -11,3 +11,13 @@ Creá PROMPTS.md en la raíz y guardá este mensaje tal cual.
 Al ejecutar \`go run .\` desde la carpeta backend, PowerShell dice que no reconoce el comando \`go\`. ¿Me ayudás a comprobar si ya tengo Go instalado en Windows? Si está instalado, ayudame a corregir el PATH. Si falta, guiame para instalarlo con el instalador oficial.\
 \
 Quiero poder ejecutar \`go version\` desde una terminal nueva y levantar el backend para probar /health. Agregá este prompt a PROMPTS.md.
+
+---
+
+Implementá POST /api/calculate en el backend de Go para sumar, restar, multiplicar y dividir. Usá los nombres add, subtract, multiply y divide para las operaciones. Por ejemplo, con {"operation":"add","a":2,"b":3} espero HTTP 200 y {"result":5}.\
+\
+Separá el cálculo del manejo de HTTP. Aceptá negativos, decimales y cero. Si falta un operando, el JSON es inválido, la operación es desconocida o se intenta dividir por cero, respondé con HTTP 400 y un mensaje de error en JSON. Conservá GET /health.\
+\
+Agregá tests para las cuatro operaciones y los errores principales. Incluí dos casos que me interesa distinguir: dividir 0 por 5 debe devolver 0 y dividir 5 por 0 debe devolver un error. Ejecutá los tests y mostrame el resultado.\
+\
+Dejame un ejemplo de PowerShell para probar el endpoint después de reiniciar el servidor. El formulario de React lo voy a trabajar en el siguiente paso. Agregá este mensaje tal cual a PROMPTS.md.
