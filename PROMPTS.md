@@ -29,3 +29,13 @@ Quiero agregar pruebas al formulario React. Revisá frontend/package.json y conf
 En frontend/src/App.test.tsx escribí un solo test de ejemplo: al pulsar Calculate con los campos vacíos, aparece “Enter both numbers.” y no se envía ninguna petición a la API. Consultá el botón por su rol y nombre. Dejá el mock de fetch aislado para que no afecte otras pruebas.\
 \
 Ejecutá el test y el build del frontend. Mostrame el resultado y explicame brevemente cómo se prepara el formulario, cómo se simula el clic y cómo se comprueba lo que pasó. Quiero agregar el siguiente caso a partir de ese ejemplo. Registrá este prompt en PROMPTS.md.
+
+---
+
+Revisá los tests actuales y agregá cobertura para estos comportamientos.\
+\
+En Go, probá una multiplicación entre math.MaxFloat64 y 2. La función calculate debe devolver el error de resultado fuera del rango numérico admitido.\
+\
+En React, agregá pruebas del teclado para introducir decimales, cambiar el signo, borrar el último dígito y manejar una petición fetch rechazada. En el caso de error de conexión, comprobá que se muestra el aviso y que el botón Equals vuelve a estar habilitado para reintentar.\
+\
+Reutilizá la estructura de los tests existentes. Ejecutá las pruebas de ambas capas, regenerá los reportes de cobertura y ejecutá el build del frontend. Informá los resultados reales y agregá este prompt a PROMPTS.md.

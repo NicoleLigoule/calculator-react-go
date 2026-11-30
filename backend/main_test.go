@@ -2,11 +2,20 @@ package main
 
 import (
 	"encoding/json"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 )
+
+func TestCalculateRejectsOverflow(t *testing.T) {
+	_, err := calculate("multiply", math.MaxFloat64, 2)
+	const want = "result is outside the supported numeric range"
+	if err == nil || err.Error() != want {
+		t.Fatalf("calculate returned error %v, want %q", err, want)
+	}
+}
 
 func TestCalculateEndpoint(t *testing.T) {
 	tests := []struct {
