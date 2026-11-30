@@ -21,3 +21,11 @@ Separá el cálculo del manejo de HTTP. Aceptá negativos, decimales y cero. Si 
 Agregá tests para las cuatro operaciones y los errores principales. Incluí dos casos que me interesa distinguir: dividir 0 por 5 debe devolver 0 y dividir 5 por 0 debe devolver un error. Ejecutá los tests y mostrame el resultado.\
 \
 Dejame un ejemplo de PowerShell para probar el endpoint después de reiniciar el servidor. El formulario de React lo voy a trabajar en el siguiente paso. Agregá este mensaje tal cual a PROMPTS.md.
+
+---
+
+Quiero agregar pruebas al formulario React. Revisá frontend/package.json y configurá lo que falte para usar Vitest, jsdom y React Testing Library. Agregá scripts para ejecutar los tests y generar el reporte de cobertura. Conservá la configuración de Vite y el proxy a la API.\
+\
+En frontend/src/App.test.tsx escribí un solo test de ejemplo: al pulsar Calculate con los campos vacíos, aparece “Enter both numbers.” y no se envía ninguna petición a la API. Consultá el botón por su rol y nombre. Dejá el mock de fetch aislado para que no afecte otras pruebas.\
+\
+Ejecutá el test y el build del frontend. Mostrame el resultado y explicame brevemente cómo se prepara el formulario, cómo se simula el clic y cómo se comprueba lo que pasó. Quiero agregar el siguiente caso a partir de ese ejemplo. Registrá este prompt en PROMPTS.md.
