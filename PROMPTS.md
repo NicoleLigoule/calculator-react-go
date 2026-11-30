@@ -39,3 +39,29 @@ En Go, probá una multiplicación entre math.MaxFloat64 y 2. La función calcula
 En React, agregá pruebas del teclado para introducir decimales, cambiar el signo, borrar el último dígito y manejar una petición fetch rechazada. En el caso de error de conexión, comprobá que se muestra el aviso y que el botón Equals vuelve a estar habilitado para reintentar.\
 \
 Reutilizá la estructura de los tests existentes. Ejecutá las pruebas de ambas capas, regenerá los reportes de cobertura y ejecutá el build del frontend. Informá los resultados reales y agregá este prompt a PROMPTS.md.
+
+---
+
+Creá README.md en la raíz del repositorio, en inglés, para que mi cliente pueda clonar el proyecto, ejecutarlo y evaluarlo.\
+\
+Revisá el código y la configuración actuales antes de escribirlo. Incluí:\
+\
+\- Descripción breve de la calculadora y sus cuatro operaciones.\
+\- Requisitos de Node.js, npm y Go, basados en las versiones compatibles con el proyecto.\
+\- Instalación desde un clon limpio usando npm ci.\
+\- Comandos para ejecutar frontend y backend en dos terminales de PowerShell, indicando desde qué carpeta se ejecuta cada uno y qué URL abrir.\
+\- Uso del teclado: decimales, cambio de signo, AC, DEL y Equals.\
+\- Documentación de GET /health y POST /api/calculate: operaciones aceptadas, formato JSON y códigos HTTP.\
+\- Ejemplos ejecutables en PowerShell para una suma correcta y una división por cero.\
+\- Comandos para ejecutar los tests y generar y abrir los reportes de cobertura de ambas capas. En los argumentos de Go usá comillas compatibles con PowerShell, como "-coverprofile=coverage.out".\
+\- Resultados de cobertura realmente obtenidos, aclarando qué métrica corresponde a cada porcentaje.\
+\- Decisiones de diseño respaldadas por el código: cálculo en el backend, separación entre lógica aritmética y HTTP, validación en ambas capas, proxy de Vite y manejo de errores.\
+\- Límites de precisión de float64 y del tipo number de JavaScript, y comportamiento al encadenar operaciones.\
+\- Build de producción del frontend y configuración necesaria para que /api llegue a Go fuera del servidor de desarrollo.\
+\- Enlace a PROMPTS.md.\
+\
+Comprobá que los comandos, rutas y ejemplos coincidan con la implementación. Indicá cualquier verificación que no puedas ejecutar. Usá documentación breve y concreta.\
+\
+Mi cliente solicita un reporte de cobertura como entregable. Revisá si los reportes actuales están ignorados por Git y dejá una versión consultable en docs/coverage/, con enlaces relativos desde el README. Generá los reportes a partir de los tests actuales.\
+\
+Agregá este prompt tal cual a PROMPTS.md. Al terminar, mostrame qué archivos creaste o modificaste para revisar antes del commit.
