@@ -28,6 +28,12 @@ func TestCalculateEndpoint(t *testing.T) {
 		{"multiply", `{"operation":"multiply","a":-2,"b":1.5}`, -3},
 		{"divide", `{"operation":"divide","a":5,"b":2}`, 2.5},
 		{"zero_divided_by_five", `{"operation":"divide","a":0,"b":5}`, 0},
+		{"power", `{"operation":"power","a":2,"b":3}`, 8},
+		{"zero_exponent", `{"operation":"power","a":9,"b":0}`, 1},
+		{"zero_to_zero", `{"operation":"power","a":0,"b":0}`, 1},
+		{"square_root", `{"operation":"sqrt","a":9}`, 3},
+		{"square_root_of_zero", `{"operation":"sqrt","a":0}`, 0},
+		{"percentage", `{"operation":"percentage","a":25}`, 0.25},
 	}
 
 	handler := newHandler()
@@ -72,8 +78,15 @@ func TestCalculateEndpointErrors(t *testing.T) {
 		{"nonnumeric_operand", `{"operation":"add","a":"2","b":3}`},
 		{"malformed_json", `{"operation":"add","a":2,"b":3`},
 		{"trailing_json", `{"operation":"add","a":2,"b":3} {}`},
-		{"unknown_operation", `{"operation":"power","a":2,"b":3}`},
+		{"unknown_operation", `{"operation":"modulo","a":2,"b":3}`},
 		{"five_divided_by_zero", `{"operation":"divide","a":5,"b":0}`},
+		{"missing_exponent", `{"operation":"power","a":9}`},
+		{"missing_sqrt_operand", `{"operation":"sqrt","b":0}`},
+		{"missing_percentage_operand", `{"operation":"percentage"}`},
+		{"negative_square_root", `{"operation":"sqrt","a":-9}`},
+		{"zero_to_negative_power", `{"operation":"power","a":0,"b":-1}`},
+		{"nan_power", `{"operation":"power","a":-2,"b":0.5}`},
+		{"infinite_power", `{"operation":"power","a":2,"b":1024}`},
 	}
 
 	handler := newHandler()

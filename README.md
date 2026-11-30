@@ -1,6 +1,6 @@
 # Sezzle Calculator
 
-A React calculator for addition, subtraction, multiplication, and division. The Go API performs the arithmetic and returns the result to the on-screen keypad.
+A React calculator for addition, subtraction, multiplication, division, powers, square roots, and percentages. The Go API performs the arithmetic and returns the result to the on-screen keypad.
 
 ## Requirements
 
@@ -41,17 +41,26 @@ Open [http://localhost:5173/](http://localhost:5173/) to use the calculator.
 
 Enter the first number, choose an operator, enter the second number, and press **Equals** (`=`). Use **.** for decimals and **±** to toggle the sign of the current entry. **AC** clears the calculator. **DEL** is the backspace key shown as **⌫** and removes the last character of the current entry.
 
-Each request evaluates two operands. To chain calculations, press **Equals** after each pair, then select the next operator to reuse the displayed result. For example, `2 + 3 = × 4 =` gives `20`. The keypad requires **Equals** before accepting a new operator once the second operand has been entered.
+Use **xʸ** like any other two-operand key. For example, `2 xʸ 3 =` gives `8`. **√** and **%** evaluate the entered number immediately. With a binary operation pending, they replace only the second operand. For example, `2 + 9 √ =` gives `5`. Enter an actual operand before using either key, including `0` when you want to calculate with zero.
+
+To chain binary calculations, press **Equals** after each pair, then select the next operator to reuse the displayed result. For example, `2 + 3 = × 4 =` gives `20`.
 
 ## REST API
 
 | Endpoint | Request | Response |
 | --- | --- | --- |
 | `GET /health` | No body | `200 OK` with `{"status":"ok"}` |
-| `POST /api/calculate` | `Content-Type: application/json` with `operation` and numeric operands `a` and `b` | `200 OK` with `{"result":5}` for a successful calculation |
-| `POST /api/calculate` | Invalid JSON, missing or null operands, nonnumeric operands, unknown operation, division by zero, or a non-finite result | `400 Bad Request` with `{"error":"message"}` |
+| `POST /api/calculate` | `Content-Type: application/json` with `operation`, a numeric `a`, and a numeric `b` for binary operations | `200 OK` with `{"result":5}` for a successful calculation |
+| `POST /api/calculate` | Invalid JSON, a missing or null required operand, a nonnumeric operand, an unknown operation, a domain error, or a non-finite result | `400 Bad Request` with `{"error":"message"}` |
 
-Accepted operation names are `add`, `subtract`, `multiply`, and `divide`. Run these examples in PowerShell while Go is running. The `-i` flag shows the HTTP status and headers.
+| Operation | Calculation |
+| --- | --- |
+| `add`, `subtract`, `multiply`, `divide` | Use `a` and `b`. Division requires a nonzero `b`. |
+| `power` | Raise `a` to `b`. Zero to the power of zero returns `1`. Zero to a negative exponent returns HTTP 400. |
+| `sqrt` | Return the square root of `a`. Omit `b`. A negative `a` returns HTTP 400. |
+| `percentage` | Return `a / 100`. Omit `b`. For example, `25` becomes `0.25`. |
+
+Run these examples in PowerShell while Go is running. The `-i` flag shows the HTTP status and headers.
 
 ```powershell
 # HTTP 200 with {"result":5}
@@ -59,6 +68,15 @@ Accepted operation names are `add`, `subtract`, `multiply`, and `divide`. Run th
 
 # HTTP 400 with {"error":"cannot divide by zero"}
 '{"operation":"divide","a":5,"b":0}' | curl.exe -sS -i 'http://localhost:8080/api/calculate' -H 'Content-Type: application/json' --data-binary '@-'
+
+# HTTP 200 with {"result":8}
+'{"operation":"power","a":2,"b":3}' | curl.exe -sS -i 'http://localhost:8080/api/calculate' -H 'Content-Type: application/json' --data-binary '@-'
+
+# HTTP 200 with {"result":3}
+'{"operation":"sqrt","a":9}' | curl.exe -sS -i 'http://localhost:8080/api/calculate' -H 'Content-Type: application/json' --data-binary '@-'
+
+# HTTP 200 with {"result":0.25}
+'{"operation":"percentage","a":25}' | curl.exe -sS -i 'http://localhost:8080/api/calculate' -H 'Content-Type: application/json' --data-binary '@-'
 ```
 
 ## Tests and coverage
@@ -82,12 +100,12 @@ Invoke-Item .\coverage.html
 
 | Suite | Verified result | HTML snapshot |
 | --- | --- | --- |
-| Go | Passed. 89.5% statement coverage overall and 100% statement coverage for `calculate`. | [Go coverage](docs/coverage/go.html) |
-| React | 7 tests passed. `App.tsx` reached 92.18% statements, 80.30% branches, 100% functions, and 93.44% lines. | [React coverage](docs/coverage/react/index.html) |
+| Go | Passed. 92.3% statement coverage overall and 100% statement coverage for `calculate`. | [Go coverage](docs/coverage/go.html) |
+| React | 17 tests passed. `App.tsx` reached 90.78% statements, 82.71% branches, 100% functions, and 91.78% lines. | [React coverage](docs/coverage/react/index.html) |
 
 ## Design and precision
 
-- React checks that the expression has two operands and an operator before calling the API. Go validates the JSON and rejects invalid arithmetic inputs. The arithmetic lives in `backend/calculate.go` and the HTTP routing and JSON responses live in `backend/main.go`.
+- React checks that the selected operation has the required operands before calling the API. Go validates the JSON and rejects invalid arithmetic inputs. The arithmetic lives in `backend/calculate.go` and the HTTP routing and JSON responses live in `backend/main.go`.
 - React displays API and connection errors on the keypad. The controls are disabled while the request is pending and re-enabled when it finishes.
 - The browser uses the relative path `/api/calculate`. During development, Vite proxies `/api` to Go on `localhost:8080`.
 - Go `float64` and JavaScript `number` both use binary64 floating point. Decimal fractions such as `0.1` can round, and consecutive integers are reliably distinct only within the safe integer range of ±(2⁵³ − 1). Chaining operations can carry rounding forward. Go rejects results that overflow to infinity.

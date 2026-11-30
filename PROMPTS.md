@@ -65,3 +65,36 @@ Comprobá que los comandos, rutas y ejemplos coincidan con la implementación. I
 Mi cliente solicita un reporte de cobertura como entregable. Revisá si los reportes actuales están ignorados por Git y dejá una versión consultable en docs/coverage/, con enlaces relativos desde el README. Generá los reportes a partir de los tests actuales.\
 \
 Agregá este prompt tal cual a PROMPTS.md. Al terminar, mostrame qué archivos creaste o modificaste para revisar antes del commit.
+
+---
+
+Agregá potencia, raíz cuadrada y porcentaje a la calculadora existente, tanto en Go como en React.\
+\
+Definí estas operaciones en POST /api/calculate:\
+\- power: recibe a y b y calcula a elevado a b.\
+\- sqrt: recibe a y calcula su raíz cuadrada.\
+\- percentage: recibe a y devuelve a / 100. Por ejemplo, 25 se convierte en 0.25.\
+\
+Las cuatro operaciones actuales deben seguir funcionando con su contrato existente. Para sqrt y percentage, permití omitir b. Conservá la diferencia entre un operando ausente y un cero válido.\
+\
+Validá los dominios y resultados. La raíz de un negativo, cero elevado a un exponente negativo y cualquier resultado NaN o infinito deben devolver HTTP 400 con un error JSON claro. Documentá el comportamiento elegido para 0 elevado a 0.\
+\
+En React:\
+\- Agregá una fila de tres botones: xʸ, √ y %.\
+\- Potencia debe funcionar como las operaciones binarias actuales: primer número, xʸ, segundo número, igual.\
+\- Raíz y porcentaje deben operar sobre el número visible mediante una llamada a la API.\
+\- Si hay una operación binaria pendiente, aplicá la operación unaria al segundo operando ingresado y permití completar después la cuenta.\
+\- Mostrá un error claro si falta el operando.\
+\- Conservá el estilo actual y verificá que las teclas entren a 375 px.\
+\- Usá nombres accesibles para los nuevos botones.\
+\
+Agregá tests significativos en Go y React para:\
+\- 2 elevado a 3 devuelve 8.\
+\- 9 elevado a 0 devuelve 1.\
+\- Raíz de 9 devuelve 3 y raíz de 0 devuelve 0.\
+\- Raíz de un negativo devuelve un error.\
+\- Porcentaje de 25 devuelve 0.25.\
+\- Una operación unaria sobre un segundo operando puede completarse después con igual.\
+\- Las cuatro operaciones anteriores siguen funcionando.\
+\
+Actualizá el README con el contrato, los ejemplos y la definición de porcentaje. Ejecutá los tests, el build y regenerá los reportes de docs/coverage. Registrá este prompt en PROMPTS.md y mostrame los resultados antes del commit.

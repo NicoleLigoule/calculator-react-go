@@ -37,12 +37,21 @@ func handleCalculate(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
 		return
 	}
-	if request.A == nil || request.B == nil {
+	unary := request.Operation == "sqrt" || request.Operation == "percentage"
+	if unary && request.A == nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "operand a is required"})
+		return
+	}
+	if !unary && (request.A == nil || request.B == nil) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "operands a and b are required"})
 		return
 	}
 
-	result, err := calculate(request.Operation, *request.A, *request.B)
+	var b float64
+	if request.B != nil {
+		b = *request.B
+	}
+	result, err := calculate(request.Operation, *request.A, b)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return

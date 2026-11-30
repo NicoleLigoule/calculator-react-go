@@ -70,6 +70,14 @@
   cursor: pointer;
 }
 
+.keypad-functions {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.keypad-functions + .keypad {
+  margin-top: 0.55rem;
+}
+
 .keypad button:nth-child(3n) {
   background-position: 20% 70%;
 }

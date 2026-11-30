@@ -78,3 +78,71 @@ test('shows a connection error and enables Equals for a retry', async () => {
   expect(request).toHaveBeenCalledTimes(2)
   expect(screen.getByLabelText('Display').textContent).toBe('5')
 })
+
+test.each([
+  { keys: ['2', 'Power', '3', 'Equals'], body: { operation: 'power', a: 2, b: 3 }, result: 8 },
+  { keys: ['9', 'Power', '0', 'Equals'], body: { operation: 'power', a: 9, b: 0 }, result: 1 },
+  { keys: ['9', 'Square root'], body: { operation: 'sqrt', a: 9 }, result: 3 },
+  { keys: ['0', 'Square root'], body: { operation: 'sqrt', a: 0 }, result: 0 },
+  { keys: ['2', '5', 'Percentage'], body: { operation: 'percentage', a: 25 }, result: 0.25 },
+  { keys: ['7', 'Subtract', '2', 'Equals'], body: { operation: 'subtract', a: 7, b: 2 }, result: 5 },
+  { keys: ['8', 'Divide', '2', 'Equals'], body: { operation: 'divide', a: 8, b: 2 }, result: 4 },
+])('sends $body and displays $result', async ({ keys, body, result }) => {
+  const request = vi.fn().mockResolvedValue(Response.json({ result }))
+  vi.stubGlobal('fetch', request)
+  const user = userEvent.setup()
+  render(<App />)
+  for (const name of keys) {
+    await user.click(screen.getByRole('button', { name }))
+  }
+  expect(request).toHaveBeenCalledTimes(1)
+  const [url, init] = request.mock.calls[0]
+  expect(url).toBe('/api/calculate')
+  expect(init.method).toBe('POST')
+  expect(JSON.parse(init.body)).toEqual(body)
+  expect(screen.getByLabelText('Display').textContent).toBe(String(result))
+})
+
+test('applies a square root to the second operand before Equals', async () => {
+  const request = vi.fn()
+    .mockResolvedValueOnce(Response.json({ result: 3 }))
+    .mockResolvedValueOnce(Response.json({ result: 5 }))
+  vi.stubGlobal('fetch', request)
+  const user = userEvent.setup()
+  render(<App />)
+  for (const name of ['2', 'Add', '9', 'Square root']) {
+    await user.click(screen.getByRole('button', { name }))
+  }
+  expect(JSON.parse(request.mock.calls[0][1].body)).toEqual({ operation: 'sqrt', a: 9 })
+  expect(screen.getByLabelText('Display').textContent).toBe('3')
+
+  await user.click(screen.getByRole('button', { name: 'Equals' }))
+  expect(request).toHaveBeenCalledTimes(2)
+  expect(JSON.parse(request.mock.calls[1][1].body)).toEqual({ operation: 'add', a: 2, b: 3 })
+  expect(screen.getByLabelText('Display').textContent).toBe('5')
+})
+
+test('displays the API error for a negative square root', async () => {
+  const error = 'cannot take the square root of a negative number'
+  const request = vi.fn().mockResolvedValue(Response.json({ error }, { status: 400 }))
+  vi.stubGlobal('fetch', request)
+  const user = userEvent.setup()
+  render(<App />)
+  for (const name of ['9', 'Change sign', 'Square root']) {
+    await user.click(screen.getByRole('button', { name }))
+  }
+  expect(JSON.parse(request.mock.calls[0][1].body)).toEqual({ operation: 'sqrt', a: -9 })
+  expect((await screen.findByRole('alert')).textContent).toBe(error)
+})
+
+test('requires an entered second operand before applying a unary operation', async () => {
+  const request = vi.fn()
+  vi.stubGlobal('fetch', request)
+  const user = userEvent.setup()
+  render(<App />)
+  for (const name of ['2', 'Add', 'Percentage']) {
+    await user.click(screen.getByRole('button', { name }))
+  }
+  expect(screen.getByRole('alert').textContent).toBe('Enter a number first.')
+  expect(request).not.toHaveBeenCalled()
+})

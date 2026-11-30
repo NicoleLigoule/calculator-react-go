@@ -14,6 +14,18 @@ func calculate(operation string, a, b float64) (float64, error) {
 		result = a - b
 	case "multiply":
 		result = a * b
+	case "power":
+		if a == 0 && b < 0 {
+			return 0, errors.New("cannot raise zero to a negative exponent")
+		}
+		result = math.Pow(a, b)
+	case "sqrt":
+		if a < 0 {
+			return 0, errors.New("cannot take the square root of a negative number")
+		}
+		result = math.Sqrt(a)
+	case "percentage":
+		result = a / 100
 	case "divide":
 		if b == 0 {
 			return 0, errors.New("cannot divide by zero")

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import './App.css'
 
-const operations = { '+': 'add', '−': 'subtract', '×': 'multiply', '÷': 'divide' } as const
+const operations = { '+': 'add', '−': 'subtract', '×': 'multiply', '÷': 'divide', 'xʸ': 'power' } as const
+const unaryOperations = { '√': 'sqrt', '%': 'percentage' } as const
 type Operator = keyof typeof operations
 const keys = [
   'AC', '±', '⌫', '÷',
@@ -13,6 +14,7 @@ const keys = [
 const labels: Record<string, string> = {
   AC: 'All clear', '±': 'Change sign', '⌫': 'Backspace', '.': 'Decimal point',
   '+': 'Add', '−': 'Subtract', '×': 'Multiply', '÷': 'Divide', '=': 'Equals',
+  'xʸ': 'Power', '√': 'Square root', '%': 'Percentage',
 }
 
 export default function App() {
@@ -48,27 +50,40 @@ export default function App() {
       setHistory('')
       return
     }
-    if (key === '=') {
-      if (!operator || !entry || entry === '-') {
+    const unaryOperation = unaryOperations[key as keyof typeof unaryOperations]
+    if (key === '=' || unaryOperation) {
+      if (!entry || entry === '-') {
+        setError(unaryOperation ? 'Enter a number first.' : 'Enter two numbers and an operator.')
+        return
+      }
+      const binaryOperation = operator && operations[operator]
+      if (!unaryOperation && !binaryOperation) {
         setError('Enter two numbers and an operator.')
         return
       }
+      const body = unaryOperation
+        ? { operation: unaryOperation, a: Number(entry) }
+        : { operation: binaryOperation, a: Number(left), b: Number(entry) }
       setBusy(true)
       try {
         const response = await fetch('/api/calculate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ operation: operations[operator], a: Number(left), b: Number(entry) }),
+          body: JSON.stringify(body),
         })
         const data = await response.json()
         if (!response.ok || typeof data.result !== 'number') {
           setError(typeof data.error === 'string' ? data.error : 'Calculation failed.')
           return
         }
-        setHistory(`${left} ${operator} ${entry} =`)
         setEntry(String(data.result))
-        setOperator(null)
-        setLeft('')
+        if (!unaryOperation) {
+          setHistory(`${left} ${operator} ${entry} =`)
+          setOperator(null)
+          setLeft('')
+        } else if (!operator) {
+          setHistory(`${labels[key]} (${entry}) =`)
+        }
       } catch {
         setError('Could not reach the calculator API.')
       } finally {
@@ -96,6 +111,12 @@ export default function App() {
       <div className="screen">
         <div className="expression">{operator ? left + ' ' + operator : history}</div>
         <output aria-label="Display">{entry || (operator ? '…' : '0')}</output>
+      </div>
+      <div className="keypad keypad-functions">
+        {['xʸ', '√', '%'].map(key => (
+          <button key={key} type="button" aria-label={labels[key]} data-kind="operator"
+            onClick={() => void press(key)} disabled={busy}>{key}</button>
+        ))}
       </div>
       <div className="keypad">
         {keys.map(key => (
