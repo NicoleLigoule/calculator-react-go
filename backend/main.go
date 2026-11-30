@@ -3,20 +3,37 @@ package main
 import (
 	"encoding/json"
 	"io"
+	"io/fs"
 	"log"
 	"net/http"
+	"os"
 )
 
 func main() {
-	const addr = "localhost:8080"
+	addr := "localhost:8080"
+	var frontend fs.FS
+	if dir := os.Getenv("FRONTEND_DIR"); dir != "" {
+		frontend = os.DirFS(dir)
+		addr = ":8080"
+	}
 	log.Printf("Listening on http://%s", addr)
-	log.Fatal(http.ListenAndServe(addr, newHandler()))
+	log.Fatal(http.ListenAndServe(addr, newHandler(frontend)))
 }
 
-func newHandler() http.Handler {
+func newHandler(frontend fs.FS) http.Handler {
+	endpoints := http.NewServeMux()
+	endpoints.HandleFunc("GET /health", health)
+	endpoints.HandleFunc("POST /api/calculate", handleCalculate)
+
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", health)
-	mux.HandleFunc("POST /api/calculate", handleCalculate)
+	mux.Handle("/health", endpoints)
+	mux.Handle("/api", endpoints)
+	mux.Handle("/api/", endpoints)
+	if frontend != nil {
+		static := http.NewServeMux()
+		static.Handle("GET /", http.FileServer(http.FS(frontend)))
+		mux.Handle("/", static)
+	}
 	return mux
 }
 

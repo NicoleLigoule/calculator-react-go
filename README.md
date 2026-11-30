@@ -100,7 +100,7 @@ Invoke-Item .\coverage.html
 
 | Suite | Verified result | HTML snapshot |
 | --- | --- | --- |
-| Go | Passed. 92.3% statement coverage overall and 100% statement coverage for `calculate`. | [Go coverage](docs/coverage/go.html) |
+| Go | Passed. 87.5% statement coverage overall and 100% statement coverage for `calculate`. | [Go coverage](docs/coverage/go.html) |
 | React | 17 tests passed. `App.tsx` reached 90.78% statements, 82.71% branches, 100% functions, and 91.78% lines. | [React coverage](docs/coverage/react/index.html) |
 
 ## Design and precision
@@ -110,8 +110,21 @@ Invoke-Item .\coverage.html
 - The browser uses the relative path `/api/calculate`. During development, Vite proxies `/api` to Go on `localhost:8080`.
 - Go `float64` and JavaScript `number` both use binary64 floating point. Decimal fractions such as `0.1` can round, and consecutive integers are reliably distinct only within the safe integer range of ±(2⁵³ − 1). Chaining operations can carry rounding forward. Go rejects results that overflow to infinity.
 
-## Production build
+## Run with Docker
 
-From the repository root, run `npm.cmd --prefix frontend run build`. Serve the resulting `frontend/dist/` directory with a static web server. Configure that server or its reverse proxy to forward same-origin `/api/*` requests to Go at `http://localhost:8080`, preserving the path. The development proxy is a Vite server setting. Go listens on loopback, so the proxy needs to reach that listener from the same host or network namespace.
+With Docker Desktop running Linux containers, build and start the calculator from the repository root.
+
+```powershell
+docker build -t calculator-react-go .
+docker run --rm -d --name calculator-react-go -p 8081:8080 calculator-react-go
+```
+
+Open [http://localhost:8081](http://localhost:8081) for the calculator and [http://localhost:8081/health](http://localhost:8081/health) for the health check.
+
+```powershell
+docker stop calculator-react-go
+```
+
+The build runs `npm ci` and `npm run build` in the Node stage and compiles a static Go binary in the Go stage. The final image contains the binary and the compiled frontend. Go runs as UID and GID 65532 and serves the frontend, `POST /api/calculate`, and `GET /health` on container port 8080. The browser calls the API on the same origin using the relative path `/api/calculate`. Unknown API paths return HTTP 404. During local development, Vite serves the frontend and proxies `/api` to the Go server on `localhost:8080`.
 
 See [PROMPTS.md](PROMPTS.md) for the project prompts.

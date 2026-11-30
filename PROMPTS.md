@@ -98,3 +98,30 @@ Agregá tests significativos en Go y React para:\
 \- Las cuatro operaciones anteriores siguen funcionando.\
 \
 Actualizá el README con el contrato, los ejemplos y la definición de porcentaje. Ejecutá los tests, el build y regenerá los reportes de docs/coverage. Registrá este prompt en PROMPTS.md y mostrame los resultados antes del commit.
+
+---
+
+Docker Desktop ya está funcionando con contenedores Linux en mi PC. Agregá un Dockerfile en la raíz para ejecutar la calculadora completa en un solo contenedor.\
+
+Usá un build de varias etapas:\
+\- Compilá React con npm ci y npm run build.\
+\- Compilá el backend de Go.\
+\- Creá una imagen final pequeña que ejecute el servidor como usuario sin privilegios de administrador.\
+
+Elegí versiones de las imágenes compatibles con package.json, package-lock.json y go.mod.\
+
+Adaptá el servidor Go para servir los archivos compilados del frontend y atender /api/calculate y /health en el mismo puerto 8080. La calculadora debe poder llamar a /api/calculate desde el navegador usando su ruta relativa. Conservá el flujo de desarrollo con Vite y su proxy. Las rutas /api desconocidas deben devolver un error HTTP adecuado.\
+
+Agregá .dockerignore para excluir node_modules, builds locales, .git y reportes de cobertura del contexto de construcción.\
+
+Construí la imagen con el nombre calculator-react-go y ejecutala publicando el puerto 8081 de mi PC hacia el 8080 del contenedor. Verificá:\
+\- La interfaz y sus recursos cargan desde http\://localhost:8081.\
+\- GET /health devuelve 200.\
+\- Una suma y una potencia devuelven el resultado esperado.\
+\- La división por cero devuelve 400.\
+
+Ejecutá los tests y el build. Si modificás código de Go, agregá las pruebas relevantes y actualizá los reportes de docs/coverage.\
+
+Documentá en el README los comandos para construir, ejecutar y detener el contenedor, la URL de acceso y cómo funciona el despliegue. Indicá cualquier verificación que no puedas realizar.\
+
+Agregá este prompt tal cual a PROMPTS.md y resumí los cambios y los resultados.

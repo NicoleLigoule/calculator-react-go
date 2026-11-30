@@ -57,7 +57,7 @@
 				
 				<option value="file0">sezzle-calculator/backend/calculate.go (100.0%)</option>
 				
-				<option value="file1">sezzle-calculator/backend/main.go (87.9%)</option>
+				<option value="file1">sezzle-calculator/backend/main.go (82.2%)</option>
 				
 				</select>
 			</div>
@@ -119,22 +119,39 @@ func calculate(operation string, a, b float64) (float64, error) {
 import (
         "encoding/json"
         "io"
+        "io/fs"
         "log"
         "net/http"
+        "os"
 )
 
 func main() {
-        <span class="cov0" title="0">const addr = "localhost:8080"
-        log.Printf("Listening on http://%s", addr)
-        log.Fatal(http.ListenAndServe(addr, newHandler()))
-</span>}
+        <span class="cov0" title="0">addr := "localhost:8080"
+        var frontend fs.FS
+        if dir := os.Getenv("FRONTEND_DIR"); dir != "" </span>{
+                <span class="cov0" title="0">frontend = os.DirFS(dir)
+                addr = ":8080"
+</span>        }
+        <span class="cov0" title="0">log.Printf("Listening on http://%s", addr)
+        log.Fatal(http.ListenAndServe(addr, newHandler(frontend)))</span>
+}
 
-func newHandler() http.Handler {
+func newHandler(frontend fs.FS) http.Handler {
+        <span class="cov8" title="1">endpoints := http.NewServeMux()
+        endpoints.HandleFunc("GET /health", health)
+        endpoints.HandleFunc("POST /api/calculate", handleCalculate)
+</span>
         <span class="cov8" title="1">mux := http.NewServeMux()
-        mux.HandleFunc("GET /health", health)
-        mux.HandleFunc("POST /api/calculate", handleCalculate)
-        return mux
-</span>}
+        mux.Handle("/health", endpoints)
+        mux.Handle("/api", endpoints)
+        mux.Handle("/api/", endpoints)
+        if frontend != nil </span>{
+                <span class="cov8" title="1">static := http.NewServeMux()
+                static.Handle("GET /", http.FileServer(http.FS(frontend)))
+                mux.Handle("/", static)
+</span>        }
+        <span class="cov8" title="1">return mux</span>
+}
 
 func health(w http.ResponseWriter, r *http.Request) {
         <span class="cov8" title="1">writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})

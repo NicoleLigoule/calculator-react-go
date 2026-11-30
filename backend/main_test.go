@@ -5,6 +5,8 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -36,7 +38,7 @@ func TestCalculateEndpoint(t *testing.T) {
 		{"percentage", `{"operation":"percentage","a":25}`, 0.25},
 	}
 
-	handler := newHandler()
+	handler := newHandler(nil)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodPost, "/api/calculate", strings.NewReader(tt.body))
@@ -89,7 +91,7 @@ func TestCalculateEndpointErrors(t *testing.T) {
 		{"infinite_power", `{"operation":"power","a":2,"b":1024}`},
 	}
 
-	handler := newHandler()
+	handler := newHandler(nil)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodPost, "/api/calculate", strings.NewReader(tt.body))
@@ -120,7 +122,7 @@ func TestCalculateEndpointErrors(t *testing.T) {
 func TestHealthEndpoint(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/health", nil)
 	rec := httptest.NewRecorder()
-	newHandler().ServeHTTP(rec, req)
+	newHandler(nil).ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d: %s", rec.Code, http.StatusOK, rec.Body)
@@ -130,5 +132,54 @@ func TestHealthEndpoint(t *testing.T) {
 	}
 	if got := strings.TrimSpace(rec.Body.String()); got != `{"status":"ok"}` {
 		t.Errorf("body = %q, want {\"status\":\"ok\"}", got)
+	}
+}
+
+func TestFrontendAndAPIRouting(t *testing.T) {
+	dir := t.TempDir()
+	for name, content := range map[string]string{
+		"index.html":     "<html>Calculator</html>",
+		"assets/app.js":  "console.log('calculator')",
+		"api/index.html": "static file under the API prefix",
+		"api/unknown":    "static file under the API prefix",
+	} {
+		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	handler := newHandler(os.DirFS(dir))
+	tests := []struct {
+		method string
+		path   string
+		status int
+		body   string
+	}{
+		{http.MethodGet, "/", http.StatusOK, "<html>Calculator</html>"},
+		{http.MethodGet, "/assets/app.js", http.StatusOK, "console.log('calculator')"},
+		{http.MethodGet, "/assets/missing.js", http.StatusNotFound, ""},
+		{http.MethodGet, "/api", http.StatusNotFound, ""},
+		{http.MethodGet, "/api/", http.StatusNotFound, ""},
+		{http.MethodGet, "/api/unknown", http.StatusNotFound, ""},
+		{http.MethodPost, "/api/unknown", http.StatusNotFound, ""},
+		{http.MethodGet, "/api/calculate", http.StatusMethodNotAllowed, ""},
+		{http.MethodPost, "/api/calculate", http.StatusOK, "{\"result\":5}\n"},
+		{http.MethodGet, "/health", http.StatusOK, "{\"status\":\"ok\"}\n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.method+" "+tt.path, func(t *testing.T) {
+			req := httptest.NewRequest(tt.method, tt.path, strings.NewReader(`{"operation":"add","a":2,"b":3}`))
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+			if rec.Code != tt.status {
+				t.Fatalf("status = %d, want %d: %s", rec.Code, tt.status, rec.Body)
+			}
+			if tt.body != "" && rec.Body.String() != tt.body {
+				t.Errorf("body = %q, want %q", rec.Body.String(), tt.body)
+			}
+		})
 	}
 }
